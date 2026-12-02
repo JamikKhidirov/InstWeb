@@ -5,8 +5,8 @@
 <h1 align="center">Pixora</h1>
 
 <p align="center">
-  <b>Демо-страница входа</b> под собственным брендом: React 18 + Express + Telegram + VPS.<br/>
-  Только экран входа — без Facebook, App Store и Google Play.
+  <b>Две страницы + видео</b> под собственным брендом: React 18 + Express + Telegram + Docker.<br/>
+  Главная со ссылкой, вход по демо-аккаунту и переход на видео после входа.
 </p>
 
 <p align="center">
@@ -20,6 +20,7 @@
 
 <p align="center">
   <a href="docs/README.md">📚 Документация</a> ·
+  <a href="docs/11-docker-two-pages.md">🐳 Docker и две страницы</a> ·
   <a href="docs/09-animated-architecture.md">🎬 Анимированная архитектура</a> ·
   <a href="docs/08-vps-full-guide.md">🛠️ Деплой на VPS</a> ·
   <a href="RESULT.md">✅ Итог</a>
@@ -33,21 +34,24 @@
 
 | Возможность | Описание |
 |---|---|
-| `/login` | Единственный публичный экран: форма входа с плавающими подписями, показом пароля, кнопкой «Войти» и «Забыли пароль?» |
-| Другие адреса | Перенаправляются на `/login` — в демо нет ни регистрации, ни профиля |
-| Внешний вид | Карточка 350 px, рамка `#dbdbdb`, мокап телефона с лентой, свой логотип-апертура и название **Pixora**. Без логотипов Instagram/Meta, без кнопок App Store / Google Play и без входа через Facebook |
-| Адаптив | На узких экранах мокап скрывается, карточка становится полноширинной |
+| `/` | **Главная страница:** внешняя ссылка из `LANDING_LINK` и кнопка «Войти» |
+| `/login` | Форма входа с плавающими подписями, показом пароля и кнопкой «Забыли пароль?» |
+| `/v` | **Короткая ссылка после входа:** редирект на `VIDEO_DEEPLINK` или `VIDEO_URL` |
+| `/video` | Резервная страница с видео, защищена JWT |
+| Внешний вид | Карточки в стиле Pixora, свой логотип-апертура. Без логотипов Instagram/Meta |
+| Адаптив | На узких экранах мокап скрывается, карточки становятся полноширинными |
 | Бэкенд | Express: вход, JWT (7 дней), bcrypt (cost 12), rate limit 30 попыток / 15 мин |
-| Telegram | Два типа уведомлений: **визит** («открыта страница») и **клик** («нажата кнопка»). В сообщении время, IP, браузер/ОС, опционально гео. **Значения полей формы и пароли не отправляются** |
+| Telegram | При старте — ссылки на страницы; при работе — визит, клик и вход. **Пароли не отправляются** |
 | Аккаунты | Регистрации нет: демо-пользователя создаёт администратор командой `npm run user:add` |
-| Деплой | Один Node-сервис + nginx + Let's Encrypt. Подробно — в `docs/08-vps-full-guide.md` |
+| Docker | `Dockerfile` + `docker-compose.yml`: один контейнер с API и собранным фронтендом |
+| Деплой | Docker + nginx + Let's Encrypt. Подробно — в `docs/11-docker-two-pages.md` |
 
 ## Стек
 
 - **Frontend:** React 18, React Router 6, Vite 5, чистый CSS
 - **Backend:** Node.js 20+, Express 4, bcryptjs, jsonwebtoken, helmet, express-rate-limit
 - **Хранилище:** JSON-файл `server/data/users.json` (для демо; легко заменить на PostgreSQL)
-- **Инфраструктура:** nginx (reverse proxy), systemd, certbot
+- **Инфраструктура:** Docker, nginx (reverse proxy), systemd, certbot
 
 ## Структура проекта
 
@@ -55,9 +59,9 @@
 InstagramWeb/
 ├─ client/                  # React-приложение (Vite)
 │  ├─ index.html
-│  ├─ vite.config.js        # прокси /api → localhost:4000
+│  ├─ vite.config.js        # прокси /api и /v → localhost:4000
 │  └─ src/
-│     ├─ pages/             # LoginPage (RegisterPage/HomePage не подключены к роутингу)
+│     ├─ pages/             # LandingPage, LoginPage, VideoPage
 │     ├─ components/        # AuthLayout, FloatingInput, Logo, PhoneMockup
 │     ├─ styles/global.css  # вся визуальная часть
 │     ├─ api.js             # обёртка над fetch
@@ -65,27 +69,82 @@ InstagramWeb/
 │     └─ auth.js            # хранение JWT
 ├─ server/                  # Express API
 │  ├─ src/
-│  │  ├─ index.js           # точка входа, статика, роуты, ошибки
+│  │  ├─ index.js           # точка входа, /v, статика, роуты, ошибки
 │  │  ├─ config.js          # чтение .env
 │  │  ├─ store.js           # JSON-хранилище пользователей
-│  │  ├─ telegram.js        # уведомления о входе и событиях интерфейса
+│  │  ├─ telegram.js        # ссылки при старте, вход и события
 │  │  └─ routes/
 │  │     ├─ auth.js         # login / me / logout
+│  │     ├─ config.js       # публичные настройки страниц
 │  │     └─ events.js       # визит / клик
 │  ├─ scripts/add-user.js   # создание демо-аккаунта
 │  ├─ data/                 # users.json (не коммитится)
 │  └─ .env.example
-├─ deploy/
-│  ├─ nginx.conf            # конфиг сайта
-│  ├─ pixora-api.service    # systemd unit
-│  └─ deploy.sh             # обновление на сервере
+├─ deploy/                  # альтернативный деплой без Docker
+│  ├─ nginx.conf
+│  ├─ pixora-api.service
+│  └─ deploy.sh
+├─ Dockerfile               # сборка клиента + запуск API
+├─ docker-compose.yml       # контейнер, порт, volume, healthcheck
+├─ .dockerignore
 ├─ docs/                    # подробная документация
 └─ .github/workflows/ci.yml # сборка на GitHub Actions
 ```
 
 ---
 
-## Быстрый старт (5 минут)
+## Быстрый старт через Docker (5 минут)
+
+Нужен **Docker Desktop** (Windows/macOS) или **Docker Engine + Compose** (Linux).
+
+### 1. Создать `server/.env`
+
+```powershell
+# Windows PowerShell
+Copy-Item server\.env.example server\.env
+```
+
+```bash
+# macOS / Linux
+cp server/.env.example server/.env
+```
+
+Заполнить минимум:
+
+```env
+JWT_SECRET=<длинная случайная строка>
+PUBLIC_URL=http://localhost:4000
+LANDING_LINK=https://example.com
+VIDEO_URL=https://www.youtube.com/watch?v=dQw4w9WgXcQ
+TELEGRAM_BOT_TOKEN=<токен>
+TELEGRAM_CHAT_ID=<chat_id>
+```
+
+### 2. Собрать и запустить
+
+```bash
+docker compose up -d --build
+docker compose logs -f pixora
+```
+
+### 3. Создать демо-аккаунт
+
+```bash
+docker compose exec pixora npm run user:add -- demo@example.com demo_user "Password12345"
+docker compose restart pixora
+```
+
+### 4. Открыть
+
+- **http://localhost:4000/** — главная;
+- **http://localhost:4000/login** — вход.
+
+После успешного входа браузер уйдёт на `/v`, а `/v` — на `VIDEO_URL`
+(или `VIDEO_DEEPLINK`). Подробно: [docs/11-docker-two-pages.md](docs/11-docker-two-pages.md).
+
+---
+
+## Локальный запуск без Docker (5 минут)
 
 Нужен **Node.js 20+** (рекомендуется LTS 22) и npm. Проверка:
 
@@ -159,11 +218,12 @@ npm run dev
 
 Открыть:
 
-- **http://localhost:5173/login** — страница входа (единственный экран)
-- **http://localhost:4000/api/health** — проверка API
+- **http://localhost:5173/** — главная страница;
+- **http://localhost:5173/login** — страница входа;
+- **http://localhost:4000/api/health** — проверка API.
 
-Войдите созданным аккаунтом — в Telegram придёт уведомление о входе.
-Откройте страницу и нажмите кнопки — придут события «открыта страница» и «клик».
+Войдите созданным аккаунтом — сайт уйдёт на видео, а в Telegram придёт уведомление о входе.
+Откройте страницы и нажмите кнопки — придут события «открыта страница» и «клик».
 
 ### 5. Проверить production-сборку локально
 
@@ -172,7 +232,7 @@ npm run build
 npm start
 ```
 
-Открыть **http://localhost:4000/login** — Node отдаст собранный фронтенд и API с одного порта.
+Открыть **http://localhost:4000/** — Node отдаст собранный фронтенд и API с одного порта.
 
 > На Windows, если порт занят, закройте старый процесс: `Get-NetTCPConnection -LocalPort 4000 | Select-Object OwningProcess` и `Stop-Process -Id <PID>`.
 
@@ -191,6 +251,12 @@ npm start
 | `CLIENT_ORIGIN` | для CORS | `http://localhost:5173` | Разрешённые origin через запятую |
 | `TRUST_PROXY` | за nginx | `true` | Брать IP из `X-Forwarded-For` |
 | `SERVE_STATIC` | нет | `true` | Отдавать `client/dist` из Node |
+| `PUBLIC_URL` | для TG | `http://localhost:4000` | Публичный адрес для ссылок при старте |
+| `LANDING_LINK` | нет | — | Внешняя ссылка на главной |
+| `LANDING_LINK_LABEL` | нет | `Открыть ссылку` | Подпись внешней ссылки |
+| `VIDEO_URL` | для видео | — | Куда уйти после входа |
+| `VIDEO_DEEPLINK` | нет | — | Диплинк в приложение (приоритетнее `VIDEO_URL`) |
+| `STARTUP_NOTIFY` | нет | `true` | Отправлять ссылки при старте |
 | `TELEGRAM_BOT_TOKEN` | для TG | — | Токен от @BotFather |
 | `TELEGRAM_CHAT_ID` | для TG | — | Куда присылать (личка/группа/канал) |
 | `TELEGRAM_ENABLED` | нет | `true` | Быстро выключить уведомления |
@@ -227,6 +293,7 @@ npm start
 | [docs/08-vps-full-guide.md](docs/08-vps-full-guide.md) | **Полный гайд по VPS:** от покупки сервера до HTTPS, обновлений и бэкапов |
 | [docs/09-animated-architecture.md](docs/09-animated-architecture.md) | **Анимированная документация:** SVG-шапка, Mermaid-схемы архитектуры, последовательностей и деплоя |
 | [docs/10-data-flow-by-files.md](docs/10-data-flow-by-files.md) | **Разбор по файлам:** где читаются поля, куда уходят данные и в каком файле отправляется Telegram |
+| [docs/11-docker-two-pages.md](docs/11-docker-two-pages.md) | **Docker и две страницы:** главная, вход, редирект `/v` на видео, Telegram при старте, VPS + nginx |
 
 ---
 

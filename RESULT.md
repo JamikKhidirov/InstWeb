@@ -9,23 +9,46 @@
 
 ## Что сделано
 
-- **Только экран входа.** `/login` — единственная публичная страница, все остальные
-  адреса перенаправляются на неё.
+- **Две страницы.** `/` — главная с настраиваемой ссылкой `LANDING_LINK`,
+  `/login` — вход. После успешного входа сайт уходит на `/v`, а `/v` — на
+  видео (`VIDEO_DEEPLINK` или `VIDEO_URL`). `/video` остаётся резервной
+  страницей с встроенным плеером.
 - **Свой бренд.** Название **Pixora** и оригинальный знак-апертура. Логотипы и
   фирменные элементы Instagram/Meta не используются.
 - **Убрано лишнее.** Нет кнопки «Войти через Facebook», нет App Store / Google Play,
   нет ссылки на регистрацию.
 - **Telegram-события:**
-  - «👀 Открыта страница» — при заходе на `/login`;
+  - «🚀 Pixora запущена» — при старте со ссылками на `/`, `/login`, `/video`;
+  - «👀 Открыта страница» — при заходе на страницы;
   - «🖱️ Клик на странице» — при нажатии кнопок и ссылок;
   - «🔐 Вход в аккаунт» — при успешном входе.
   - В сообщении: время, IP, браузер/ОС, страница и название действия.
   - **Значения полей формы и пароли не отправляются.**
 - **Демо-аккаунт** создаётся командой, регистрации на сайте нет.
+- **Docker:** `Dockerfile` и `docker-compose.yml` собирают клиент и запускают
+  API в одном контейнере. Данные — в named volume `pixora-data`.
 - **Хаб документации:** [docs/README.md](docs/README.md) — анимированные схемы, навигация, быстрый старт.
+- **Docker и две страницы:** [docs/11-docker-two-pages.md](docs/11-docker-two-pages.md) — запуск, env, Telegram при старте, VPS + nginx.
 - **Документация по VPS:** [docs/08-vps-full-guide.md](docs/08-vps-full-guide.md).
 - **Анимированная документация:** [docs/09-animated-architecture.md](docs/09-animated-architecture.md) — SVG-шапка, Mermaid-схемы архитектуры, последовательностей, состояний и деплоя.
 - **Разбор по файлам:** [docs/10-data-flow-by-files.md](docs/10-data-flow-by-files.md) — где читаются поля, куда уходит пароль и в каком файле отправляется Telegram.
+
+---
+
+## Запуск через Docker
+
+```bash
+cp server/.env.example server/.env
+# заполнить JWT_SECRET, PUBLIC_URL, LANDING_LINK, VIDEO_URL, TELEGRAM_*
+
+docker compose up -d --build
+
+docker compose exec pixora npm run user:add -- demo@example.com demo_user "Пароль12345"
+docker compose restart pixora
+```
+
+Откройте `http://localhost:4000/`. После входа сайт уйдёт на `/v` → видео.
+Подробно — [docs/11-docker-two-pages.md](docs/11-docker-two-pages.md).
 
 ---
 
@@ -63,14 +86,14 @@ npm run user:add -- demo@example.com demo_user "Пароль12345"
 npm run dev
 ```
 
-Откройте `http://localhost:5173/login`.
+Откройте `http://localhost:5173/` (главная) или `http://localhost:5173/login`.
 
 Production-сборка локально:
 
 ```bash
 npm run build
 npm start
-# http://localhost:4000/login
+# http://localhost:4000/
 ```
 
 ---

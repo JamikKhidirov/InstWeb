@@ -119,6 +119,28 @@ async function sendTelegram(text) {
 }
 
 /**
+ * Сообщение при запуске сервера: ссылки на страницы проекта.
+ * Содержит только публичные URL — без токенов и паролей.
+ */
+export async function notifyStartup({ publicUrl }) {
+  const base = String(publicUrl || "").replace(/\/+$/, "");
+  const when = formatTime(new Date());
+
+  const lines = [
+    "🚀 <b>Pixora запущена</b>",
+    "",
+    `🏠 <b>Главная:</b> ${escapeHtml(`${base}/`)}`,
+    `🔐 <b>Вход:</b> ${escapeHtml(`${base}/login`)}`,
+    `🎬 <b>Видео:</b> ${escapeHtml(`${base}/video`)}`,
+    `🕒 <b>Время:</b> ${escapeHtml(when)} (${escapeHtml(config.timezone)})`,
+    "",
+    "ℹ️ /video открывается только после успешного входа в демо-аккаунт.",
+  ];
+
+  return sendTelegram(lines.join("\n"));
+}
+
+/**
  * @param {"login"|"register"} event
  */
 export async function notifyAuthEvent({ event, user, ip, userAgent }) {

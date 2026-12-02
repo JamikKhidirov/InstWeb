@@ -18,8 +18,17 @@ const origins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
   .map((s) => s.trim())
   .filter(Boolean);
 
+const port = Number(process.env.PORT || 4000);
+
+// Публичный адрес, по которому открываются страницы. Нужен для ссылок
+// в Telegram при старте. Хвостовой слэш убираем, чтобы не было «//login».
+const publicUrl = (process.env.PUBLIC_URL || `http://localhost:${port}`)
+  .trim()
+  .replace(/\/+$/, "");
+
 export const config = {
-  port: Number(process.env.PORT || 4000),
+  port,
+  publicUrl,
   nodeEnv: process.env.NODE_ENV || "development",
   isProd: (process.env.NODE_ENV || "development") === "production",
 
@@ -36,6 +45,19 @@ export const config = {
 
   timezone: process.env.TZ_NAME || "Europe/Moscow",
   geoipEnabled: process.env.GEOIP_ENABLED === "true",
+
+  // Публичные настройки страниц. Секретов здесь нет — эти значения
+  // отдаются браузеру через GET /api/config.
+  landingLink: (process.env.LANDING_LINK || "").trim(),
+  landingLinkLabel: (process.env.LANDING_LINK_LABEL || "Открыть ссылку").trim(),
+  videoUrl: (process.env.VIDEO_URL || "").trim(),
+
+  // Необязательный диплинк в приложение (например, vnd.youtube://ID).
+  // Если задан, /v сначала ведёт на него, иначе — на VIDEO_URL.
+  videoDeepLink: (process.env.VIDEO_DEEPLINK || "").trim(),
+
+  // Отправлять ссылки на страницы в Telegram при запуске сервера.
+  startupNotify: process.env.STARTUP_NOTIFY !== "false",
 
   telegram: {
     enabled: process.env.TELEGRAM_ENABLED !== "false",
@@ -55,5 +77,11 @@ export function assertConfig() {
       "[config] Telegram не настроен: TELEGRAM_BOT_TOKEN или TELEGRAM_CHAT_ID пусты. " +
         "Уведомления отправляться не будут."
     );
+  }
+  if (!config.landingLink) {
+    console.warn("[config] LANDING_LINK не задан: на главной не будет внешней ссылки.");
+  }
+  if (!config.videoUrl) {
+    console.warn("[config] VIDEO_URL не задан: страница /video откроется без видео.");
   }
 }

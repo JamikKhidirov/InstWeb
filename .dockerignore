@@ -1,0 +1,24 @@
+# Зависимости ставятся внутри образа.
+node_modules
+**/node_modules
+
+# Сборка создаётся в образе заново.
+client/dist
+
+# Данные пользователей не должны попадать в образ.
+server/data
+
+# Секреты.
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+
+# Служебное.
+.git
+.github
+docs
+*.log
+README.md
+RESULT.md

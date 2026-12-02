@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { api } from "../api.js";
+import { setToken } from "../auth.js";
 import { trackEvent } from "../analytics.js";
 import AuthLayout from "../components/AuthLayout.jsx";
 import FloatingInput from "../components/FloatingInput.jsx";
@@ -54,10 +55,11 @@ export default function LoginPage() {
         method: "POST",
         body: { login: login.trim(), password },
       });
+      setToken(data.token);
       setPassword("");
-      setInfo(
-        `Вход выполнен: @${data.user.username}. Это демо — дальше экрана входа приложение не идёт.`
-      );
+      // Короткая ссылка /v уводит на видео (URL или диплинк в приложение),
+      // поэтому сайт после входа сразу закрывается.
+      window.location.replace("/v");
     } catch (err) {
       setError(err.message);
     } finally {

@@ -8,7 +8,9 @@ import path from "node:path";
 import { config, assertConfig } from "./config.js";
 import { initStore } from "./store.js";
 import { authRouter } from "./routes/auth.js";
+import { configRouter } from "./routes/config.js";
 import { eventsRouter } from "./routes/events.js";
+import { notifyStartup } from "./telegram.js";
 
 assertConfig();
 
@@ -76,8 +78,18 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, uptime: Math.round(process.uptime()), env: config.nodeEnv });
 });
 
+app.use("/api/config", configRouter);
 app.use("/api/auth", authLimiter, authRouter);
 app.use("/api/events", eventsLimiter, eventsRouter);
+
+// Короткая ссылка после успешного входа: сразу уводит на видео.
+// Это может быть обычный URL или диплинк в приложение (VIDEO_DEEPLINK).
+// Если видео не настроено — открываем запасную страницу /video.
+app.get("/v", (_req, res) => {
+  const target = config.videoDeepLink || config.videoUrl;
+  if (!target) return res.redirect(302, "/video");
+  return res.redirect(302, target);
+});
 
 // 404 для неизвестных API-маршрутов
 app.use("/api", (_req, res) => {
@@ -112,8 +124,20 @@ console.log(`[store] пользователей в базе: ${storeInfo.count} 
 
 app.listen(config.port, () => {
   console.log(`[api] Pixora API слушает http://localhost:${config.port}`);
+  console.log(`[api] публичный адрес: ${config.publicUrl}`);
   console.log(`[api] режим: ${config.nodeEnv}, доверять прокси: ${config.trustProxy}`);
   if (config.telegram.enabled && config.telegram.token && config.telegram.chatId) {
     console.log("[api] Telegram-уведомления включены");
+  }
+
+  // Ссылки на страницы отправляем после старта, чтобы бот не мешал
+  // поднятию сервера. Ошибка отправки не роняет приложение.
+  if (config.startupNotify) {
+    notifyStartup({ publicUrl: config.publicUrl })
+      .then((result) => {
+        if (result?.ok) console.log("[telegram] ссылки на страницы отправлены");
+        else if (result?.skipped) console.log(`[telegram] старт пропущен: ${result.skipped}`);
+      })
+      .catch((err) => console.warn("[telegram] не удалось отправить ссылки:", err.message));
   }
 });

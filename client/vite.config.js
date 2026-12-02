@@ -12,6 +12,11 @@ export default defineConfig({
         target: "http://localhost:4000",
         changeOrigin: false,
       },
+      // Короткая ссылка на видео после входа.
+      "/v": {
+        target: "http://localhost:4000",
+        changeOrigin: false,
+      },
     },
   },
   build: {

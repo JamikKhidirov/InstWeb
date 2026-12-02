@@ -5,8 +5,8 @@
 <h1 align="center">Pixora · Documentation</h1>
 
 <p align="center">
-  <b>React + Express + Telegram + VPS</b><br/>
-  Учебный демо-проект страницы входа под собственным брендом.
+  <b>React + Express + Telegram + Docker</b><br/>
+  Учебный демо-проект: главная, вход и видео после авторизации.
 </p>
 
 <p align="center">
@@ -20,6 +20,7 @@
 
 <p align="center">
   <a href="#быстрый-старт">🚀 Быстрый старт</a> ·
+  <a href="11-docker-two-pages.md">🐳 Docker</a> ·
   <a href="#архитектура">🧠 Архитектура</a> ·
   <a href="#деплой-на-vps">🛠️ Деплой</a> ·
   <a href="#события-telegram">✈️ События</a> ·
@@ -40,19 +41,44 @@
 
 ## Быстрый старт
 
+### Docker (рекомендуется)
+
+```bash
+# 1. Конфиг
+cp server/.env.example server/.env
+# JWT_SECRET, PUBLIC_URL, LANDING_LINK, VIDEO_URL, TELEGRAM_*
+
+# 2. Сборка и запуск
+docker compose up -d --build
+
+# 3. Демо-аккаунт
+docker compose exec pixora npm run user:add -- demo@example.com demo_user "Пароль12345"
+docker compose restart pixora
+
+# 4. Открыть
+# http://localhost:4000/
+# http://localhost:4000/login
+```
+
+После входа браузер уходит на `/v`, а `/v` — на `VIDEO_URL`
+(или `VIDEO_DEEPLINK`). Подробно — [11-docker-two-pages.md](11-docker-two-pages.md).
+
+### Без Docker
+
 ```bash
 # 1. Зависимости
 npm install
 
 # 2. Конфиг
 cp server/.env.example server/.env
-# JWT_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+# JWT_SECRET, PUBLIC_URL, LANDING_LINK, VIDEO_URL, TELEGRAM_*
 
 # 3. Демо-аккаунт
 npm run user:add -- demo@example.com demo_user "Пароль12345"
 
 # 4. Запуск
 npm run dev
+# http://localhost:5173/
 # http://localhost:5173/login
 ```
 
@@ -61,7 +87,7 @@ Production-сборка:
 ```bash
 npm run build
 npm start
-# http://localhost:4000/login
+# http://localhost:4000/
 ```
 
 ---
@@ -191,14 +217,19 @@ sequenceDiagram
 
 | Поле | Пример |
 |---|---|
+| Событие | `visit` / `click` / `login` / `startup` |
 | Действие | `Открыта страница входа` |
 | Страница | `/login` |
+| Логин | `@demo_user` (только при входе) |
+| Email | `demo@example.com` (только при входе) |
 | Время | `26.11.2026, 14:32 (Europe/Moscow)` |
 | IP | `203.0.113.10` |
 | Устройство | `Chrome · Windows` |
 | Гео | `Москва, Russia` (если включено) |
 
-Чего **нет**: логина, email, пароля и значений полей формы.
+При старте сервера бот отдельно присылает ссылки на `/`, `/login` и `/video`.
+
+Чего **нет**: пароля, хеша пароля и значений полей формы.
 
 ---
 
@@ -250,6 +281,7 @@ mindmap
 | 08 | [Полный гайд по VPS](08-vps-full-guide.md) | Всё вместе: от сервера до бэкапов |
 | 09 | [Анимированная архитектура](09-animated-architecture.md) | SVG, Mermaid, последовательности, деплой |
 | 10 | [Куда уходят данные: по файлам](10-data-flow-by-files.md) | Где читаются поля, куда уходит пароль, где отправляется Telegram |
+| 11 | [Docker и две страницы](11-docker-two-pages.md) | Главная, вход, редирект `/v` на видео, Telegram при старте, VPS + nginx |
 
 ---
 
@@ -257,7 +289,7 @@ mindmap
 
 | Вопрос | Ответ |
 |---|---|
-| Где страница входа? | `/login`, все остальные адреса редиректят туда |
+| Где страница входа? | `/login`; главная — `/`, после входа — редирект `/v` на видео |
 | Есть регистрация? | Нет, демо-аккаунт создаёт администратор командой `npm run user:add` |
 | Уходят ли пароли в Telegram? | Нет, только метаданные событий |
 | Почему нет логотипа Instagram? | Это чужой товарный знак; проект использует свой бренд Pixora |

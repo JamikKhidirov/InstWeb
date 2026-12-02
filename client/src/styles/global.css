@@ -744,6 +744,150 @@ button {
   text-align: center;
 }
 
+/* ---------- Главная страница ---------- */
+
+.landing-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 40px 34px 28px;
+  text-align: center;
+}
+
+.landing-card .brand {
+  margin-bottom: 20px;
+}
+
+.landing-card__title {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.landing-card__text {
+  max-width: 360px;
+  margin: 0 auto 22px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.landing-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.landing-card__hint {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.landing-card__hint code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f1f1f1;
+  font-size: 12px;
+}
+
+.btn-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.btn-secondary:hover {
+  background: #fafafa;
+}
+
+.btn-ghost {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-ghost:hover {
+  background: #fafafa;
+}
+
+/* ---------- Страница видео ---------- */
+
+.video-card {
+  width: 100%;
+  max-width: 900px;
+  padding: 24px;
+}
+
+.video-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.video-card__brand {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.video-card__brand .brand__mark {
+  width: 34px;
+  height: 34px;
+}
+
+.video-card__brand .wordmark {
+  margin: 0;
+  font-size: 30px;
+}
+
+.video-card__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.video-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #000;
+}
+
+.video-frame iframe,
+.video-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 /* ---------- Мобильная версия ---------- */
 
 @media (max-width: 875px) {

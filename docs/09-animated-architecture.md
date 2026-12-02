@@ -220,9 +220,9 @@ stateDiagram-v2
 InstagramWeb/
 ├─ client/                      # React (Vite)
 │  ├─ index.html
-│  ├─ vite.config.js            # прокси /api → localhost:4000
+│  ├─ vite.config.js            # прокси /api и /v → localhost:4000
 │  └─ src/
-│     ├─ pages/LoginPage.jsx    # единственный экран
+│     ├─ pages/                 # LandingPage, LoginPage, VideoPage
 │     ├─ components/            # AuthLayout, FloatingInput, Logo, PhoneMockup
 │     ├─ styles/global.css      # вся визуальная часть
 │     ├─ analytics.js           # события «визит»/«клик»
@@ -230,12 +230,13 @@ InstagramWeb/
 │     └─ auth.js                # хранение JWT
 ├─ server/                      # Express API
 │  ├─ src/
-│  │  ├─ index.js               # точка входа, статика, роуты
+│  │  ├─ index.js               # точка входа, /v, статика, роуты
 │  │  ├─ config.js              # чтение .env
 │  │  ├─ store.js               # JSON-хранилище
-│  │  ├─ telegram.js            # отправка уведомлений
+│  │  ├─ telegram.js            # старт, вход, события
 │  │  └─ routes/
 │  │     ├─ auth.js             # login / me / logout
+│  │     ├─ config.js           # публичные настройки страниц
 │  │     └─ events.js           # visit / click
 │  ├─ scripts/add-user.js       # создание демо-аккаунта
 │  ├─ data/                     # users.json (не коммитится)
@@ -244,9 +245,12 @@ InstagramWeb/
 │  ├─ nginx.conf
 │  ├─ pixora-api.service
 │  └─ deploy.sh
+├─ Dockerfile                   # сборка клиента + запуск API
+├─ docker-compose.yml           # контейнер, порт, volume, healthcheck
 ├─ docs/
 │  ├─ 08-vps-full-guide.md
-│  └─ 09-animated-architecture.md   # этот файл
+│  ├─ 09-animated-architecture.md   # этот файл
+│  └─ 11-docker-two-pages.md
 ├─ package.json                 # npm workspaces
 └─ README.md
 ```
@@ -258,6 +262,8 @@ InstagramWeb/
 | Метод | Путь | Тело | Ответ |
 |---|---|---|---|
 | `GET` | `/api/health` | — | `{ok:true, uptime, env}` |
+| `GET` | `/api/config` | — | `{landingLink, landingLinkLabel, videoUrl}` |
+| `GET` | `/v` | — | `302` на видео или `/video` |
 | `POST` | `/api/auth/login` | `{login, password}` | `200 {token, user}` или `401` |
 | `GET` | `/api/auth/me` | заголовок `Authorization: Bearer <JWT>` | `200 {user}` |
 | `POST` | `/api/auth/logout` | — | `{ok:true}` |
@@ -326,6 +332,7 @@ npm run user:add -- demo@example.com demo_user "Пароль12345"
 npm run dev
 ```
 
+- `http://localhost:5173/` — главная;
 - `http://localhost:5173/login` — страница входа;
 - `http://localhost:4000/api/health` — проверка API.
 
@@ -334,7 +341,7 @@ Production-сборка локально:
 ```bash
 npm run build
 npm start
-# http://localhost:4000/login
+# http://localhost:4000/
 ```
 
 ---

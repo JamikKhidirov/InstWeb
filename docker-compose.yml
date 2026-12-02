@@ -1,0 +1,48 @@
+# Pixora: один контейнер с API и собранным фронтендом.
+#
+# Запуск:
+#   1. cp server/.env.example server/.env   (Windows: copy server\.env.example server\.env)
+#   2. заполнить server/.env
+#   3. docker compose up -d --build
+#
+# Ссылки на страницы при старте уйдут в Telegram, если заданы
+# TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID и PUBLIC_URL.
+
+services:
+  pixora:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pixora:latest
+    container_name: pixora
+    restart: unless-stopped
+
+    # Все переменные читаются из того же файла, что и при локальном запуске.
+    env_file:
+      - server/.env
+
+    # Значения ниже важнее env_file: они задают режим контейнера.
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      SERVE_STATIC: "true"
+      DATA_DIR: /app/server/data
+
+    ports:
+      # Только localhost: снаружи сайт должен открываться через nginx/HTTPS.
+      # Для доступа по IP без прокси замените на "4000:4000".
+      - "127.0.0.1:4000:4000"
+
+    # users.json переживает пересборку контейнера.
+    volumes:
+      - pixora-data:/app/server/data
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  pixora-data:
